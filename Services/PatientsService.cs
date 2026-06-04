@@ -8,8 +8,9 @@ public class PatientsService(DbFirstContext dbFirstContext) : IPatientsService
 {
     public async Task<ICollection<PatientDto>> FindPatientsAsync(string? search)
     {
+        var pattern = $"%{search}%";
         return await dbFirstContext.Patients
-            .Where(p => search == null || (p.LastName == search || p.FirstName == search))
+            .Where(p => EF.Functions.Like(p.FirstName, pattern) || EF.Functions.Like(p.LastName, pattern))
             .Select(p => new PatientDto
             {
                 Pesel = p.Pesel,
