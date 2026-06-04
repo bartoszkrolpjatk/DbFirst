@@ -30,9 +30,6 @@ public partial class DbFirstContext : DbContext
 
     public virtual DbSet<Ward> Wards { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => optionsBuilder.UseSqlServer("Name=ConnectionStrings:DefaultConnection");
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Admission>(entity =>
