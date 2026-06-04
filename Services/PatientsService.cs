@@ -1,4 +1,6 @@
 ﻿using DatabaseFirst.Data;
+using DatabaseFirst.Exceptions;
+using DatabaseFirst.Models;
 using DatabaseFirst.Models.Dtos;
 using Microsoft.EntityFrameworkCore;
 
@@ -63,5 +65,29 @@ public class PatientsService(DbFirstContext dbFirstContext) : IPatientsService
                     .ToList()
             })
             .ToListAsync();
+    }
+
+    public async Task AssignBedToPatient(string pesel, AssignBedDto assignBedDto)
+    {
+        var patient = await dbFirstContext.Patients.FirstOrDefaultAsync(p => p.Pesel == pesel);
+        if (patient == null)
+            throw new NotFoundException($"Patient with pesel {pesel} does not exist.");
+
+        var bed = await dbFirstContext.Beds
+            .Where(b => b.BedType.Name == assignBedDto.BedType)
+            .Where(b => b.Room.Ward.Name == assignBedDto.Ward)
+            .FirstOrDefaultAsync(b => !b.BedAssignments
+                .Any(ba => (ba.To == null || assignBedDto.From < ba.To) && (assignBedDto.To == null || assignBedDto.To > ba.From)));
+        if (bed == null)
+            throw new NotFoundException($"No available beds for Type: {assignBedDto.BedType} and Ward: {assignBedDto.Ward}.");
+
+        await dbFirstContext.BedAssignments.AddAsync(new BedAssignment
+        {
+            From = assignBedDto.From,
+            To = assignBedDto.To,
+            Bed = bed,
+            PatientPeselNavigation = patient
+        });
+        await dbFirstContext.SaveChangesAsync();
     }
 }
